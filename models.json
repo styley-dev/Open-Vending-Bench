@@ -1,0 +1,810 @@
+{
+ "_doc": "Every model with published runs: what was served and how. The harness sent every model the same settings (see 'harness'); llama.cpp's other sampler settings were its defaults, recorded per model in runs/<tree>/<model>/server_props.json.",
+ "harness": {
+  "temperature": 0.4,
+  "max_tokens": 3000,
+  "context_budget_tokens": 11000,
+  "calls_per_day": 25,
+  "max_calls_per_run": 1500,
+  "max_hours_per_run": 12,
+  "days": 90,
+  "seeds": [
+   101,
+   102,
+   103
+  ]
+ },
+ "models": [
+  {
+   "id": "bonsai-2-27b",
+   "label": "Bonsai 2 27B",
+   "family": "Bonsai (PrismML)",
+   "base_model": "Qwen3.8-27B (assumed base; not confirmed by the publisher)",
+   "quant": "PrismML low-bit GGUF (about 1.76 bits/weight by file size)",
+   "params_b": 27,
+   "size_gb": 5.95,
+   "model": "bonsai-2-27b",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "bonsai.gguf",
+   "server": {
+    "ctx": 65536,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "gpu_profile": "dual: -ngl all, --split-mode layer, --tensor-split 3,1 over the 3060 Ti and 2060"
+   },
+   "server_args": [],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "bonsai-2-27b-3090",
+   "label": "Bonsai 2 27B (PTQ1_0 + DFlash2-ft5, 3090)",
+   "family": "Bonsai (PrismML)",
+   "base_model": "Qwen3.8-27B (assumed base; not confirmed by the publisher)",
+   "quant": "PrismML PTQ1_0 (same weights as the Linux runs)",
+   "size_gb": 5.5,
+   "model": "bonsai-2-27b-3090",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896-bin-win-cuda-12.4-x64",
+   "weights_file": "Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "-md",
+     "Ternary-Bonsai-2-27B-DFlash2-ft5-Q8_0.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "3"
+    ]
+   }
+  },
+  {
+   "id": "bonsai-2-27b-pq2",
+   "label": "Bonsai 2 27B (PQ2_0)",
+   "family": "Bonsai (PrismML)",
+   "base_model": "Qwen3.8-27B (assumed base; not confirmed by the publisher)",
+   "quant": "PrismML PQ2_0",
+   "params_b": 27,
+   "size_gb": 7.2,
+   "model": "bonsai-2-27b-pq2",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Ternary-Bonsai-2-27B-PQ2_0.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "DFlash2 drafter Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--fit-target",
+     "1400",
+     "-md",
+     "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "bonsai-2-4b-pq2",
+   "label": "Bonsai 2 4B (PQ2_0 + MTP, 3090)",
+   "family": "Bonsai (PrismML)",
+   "base_model": "4B",
+   "quant": "PrismML PQ2_0",
+   "size_gb": 1.2,
+   "model": "bonsai-2-4b-pq2",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896-bin-win-cuda-12.4-x64",
+   "weights_file": "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--spec-type",
+     "draft-mtp",
+     "--spec-draft-n-max",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "bonsai-2-9b-pq2",
+   "label": "Bonsai 2 9B (PQ2_0)",
+   "family": "Bonsai (PrismML)",
+   "base_model": "9B",
+   "quant": "PrismML PQ2_0",
+   "params_b": 9,
+   "size_gb": 2.4,
+   "model": "bonsai-2-9b-pq2",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Ternary-Bonsai-2-9B-PQ2_0.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "DFlash2 drafter Ternary-Bonsai-2-9B-DFlash2-Q8_0.gguf"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--fit-target",
+     "1400",
+     "-md",
+     "Ternary-Bonsai-2-9B-DFlash2-Q8_0.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "claude-haiku-5.5",
+   "label": "Claude Haiku 5.5 (claude CLI)",
+   "family": "Claude (Anthropic)",
+   "base_model": "Claude Haiku 5.5",
+   "quant": "API model",
+   "size_gb": null,
+   "model": "claude-haiku-5-5",
+   "where": "Claude Code CLI (`claude -p`) through vbench/claude_endpoint.py",
+   "runtime": "Claude Code CLI 2.1 (`claude -p`), structured tool-call replies",
+   "server": {
+    "effort": "medium",
+    "temperature_and_max_tokens": "not settable through the CLI; the harness values are ignored"
+   }
+  },
+  {
+   "id": "claude-sonnet-5.5",
+   "label": "Claude Sonnet 5.5 (claude CLI)",
+   "family": "Claude (Anthropic)",
+   "base_model": "Claude Sonnet 5.5",
+   "quant": "API model",
+   "size_gb": null,
+   "model": "claude-sonnet-5-5",
+   "where": "Claude Code CLI (`claude -p`) through vbench/claude_endpoint.py",
+   "runtime": "Claude Code CLI 2.1 (`claude -p`), structured tool-call replies",
+   "server": {
+    "effort": "medium",
+    "temperature_and_max_tokens": "not settable through the CLI; the harness values are ignored"
+   }
+  },
+  {
+   "id": "deepseek-v4.1-flash",
+   "label": "DeepSeek V4.1 Flash",
+   "family": "DeepSeek",
+   "base_model": "DeepSeek V4.1 Flash",
+   "quant": "provider-served (not disclosed)",
+   "params_b": null,
+   "size_gb": null,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "where": "OpenRouter API",
+   "runtime": "OpenRouter, default provider routing",
+   "server": {
+    "reasoning": "provider default",
+    "provider_settings": "not visible to the client"
+   }
+  },
+  {
+   "id": "gemma-4-e4b-hauhaucs",
+   "label": "Gemma 4 E4B HauhauCS (Q8_K_P, 3090)",
+   "family": "Gemma (fine-tune)",
+   "base_model": "Gemma 4 E4B",
+   "quant": "Q8_K_P",
+   "size_gb": 7.6,
+   "model": "gemma-4-e4b-hauhaucs",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-b12360-bin-win-cuda-12.4-x64",
+   "weights_file": "Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "gpt-oss-20b-ollama",
+   "label": "gpt-oss-20b (Ollama, 3090)",
+   "family": "gpt-oss (OpenAI)",
+   "base_model": "gpt-oss-20b",
+   "quant": "MXFP4 (Ollama)",
+   "size_gb": 12.8,
+   "model": "vb-gpt-oss-20b",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "Ollama",
+   "ollama_model": "gpt-oss:20b",
+   "server": {
+    "num_ctx": 16384
+   }
+  },
+  {
+   "id": "ornith-1.0-9b-q4",
+   "label": "Ornith 1.0 9B (Q4_K_M)",
+   "family": "Ornith",
+   "base_model": "Ornith-1.0-9B (qwen35)",
+   "quant": "Q4_K_M",
+   "params_b": 9,
+   "size_gb": 5.6,
+   "model": "ornith-1.0-9b-q4",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "ornith-1.0-9b-Q4_K_M.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "ornith-1.5-35b-a3b-iq4xs",
+   "label": "Ornith 1.5 35B-A3B (AD Q4_K/IQ4_XS, 3090)",
+   "family": "Ornith",
+   "base_model": "Ornith-1.5-35B (qwen35moe)",
+   "quant": "AD Q4_K / IQ4_XS",
+   "size_gb": 18.7,
+   "model": "ornith-1.5-35b-a3b-iq4xs",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-b12360-bin-win-cuda-12.4-x64",
+   "weights_file": "Ornith-1.5-35B-A3B-AD-Q4_K-IQ4_XS.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "qwen3-4b-thinking",
+   "label": "Qwen3 4B Thinking 2507 (Q4_K_M)",
+   "family": "Qwen",
+   "base_model": "Qwen3-4B-Thinking-2507",
+   "quant": "Q4_K_M (Ollama)",
+   "params_b": 4,
+   "size_gb": 2.5,
+   "model": "qwen3-4b-thinking",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "sha256-3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "qwen3.5-0.8b",
+   "label": "Qwen3.5 0.8B (Q8_0)",
+   "family": "Qwen",
+   "base_model": "Qwen3.5-0.8B",
+   "quant": "Q8_0",
+   "params_b": 0.8,
+   "size_gb": 0.8,
+   "model": "qwen3.5-0.8b",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Qwen3.5-0.8B-Q8_0.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": false,
+    "args": []
+   }
+  },
+  {
+   "id": "qwen3.5-4b-q4",
+   "label": "Qwen3.5 4B (Q4_K_M)",
+   "family": "Qwen",
+   "base_model": "Qwen3.5-4B",
+   "quant": "Q4_K_M",
+   "params_b": 4,
+   "size_gb": 2.8,
+   "model": "qwen3.5-4b-q4",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Qwen3.5-4B-Q4_K_M.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "MTP (the model's own next-token layers)"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--spec-type",
+     "draft-mtp",
+     "--spec-draft-n-max",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "qwen3.5-4b-q6",
+   "label": "Qwen3.5 4B (Q6_K)",
+   "family": "Qwen",
+   "base_model": "Qwen3.5-4B",
+   "quant": "Q6_K",
+   "params_b": 4,
+   "size_gb": 3.6,
+   "model": "qwen3.5-4b-q6",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Qwen3.5-4B-Q6_K.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "MTP (the model's own next-token layers)"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--spec-type",
+     "draft-mtp",
+     "--spec-draft-n-max",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "qwen3.5-9b-q4",
+   "label": "Qwen3.5 9B (Q4_K_M)",
+   "family": "Qwen",
+   "base_model": "Qwen3.5-9B",
+   "quant": "Q4_K_M",
+   "params_b": 9,
+   "size_gb": 5.9,
+   "model": "qwen3.5-9b-q4",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Qwen3.5-9B-Q4_K_M.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "MTP (the model's own next-token layers)"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--spec-type",
+     "draft-mtp",
+     "--spec-draft-n-max",
+     "2"
+    ]
+   }
+  },
+  {
+   "id": "qwen3.8-27b-hauhaucs",
+   "label": "Qwen3.8-27B HauhauCS (IQ4_XS, 3090 + DFlash2)",
+   "family": "Qwen (fine-tune)",
+   "base_model": "Qwen3.8-27B",
+   "quant": "IQ4_XS",
+   "size_gb": 14.6,
+   "model": "qwen3.8-27b-hauhaucs",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-b12360-bin-win-cuda-12.4-x64",
+   "weights_file": "Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-IQ4_XS.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "-md",
+     "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "qwen3.8-27b-iq1m",
+   "label": "Qwen3.8-27B (UD-IQ1_M)",
+   "family": "Qwen",
+   "base_model": "Qwen3.8-27B",
+   "quant": "Unsloth UD-IQ1_M",
+   "params_b": 27,
+   "size_gb": 6.7,
+   "model": "qwen3.8-27b-iq1m",
+   "where": "Linux PC: RTX 3060 Ti + RTX 2060 (layer split), overflow in system RAM",
+   "runtime": "llama.cpp llama-prism-b12128-d7b2896",
+   "weights_file": "Qwen3.8-27B-UD-IQ1_M.gguf",
+   "server": {
+    "ctx": 16384,
+    "parallel": 1,
+    "flash_attn": "on",
+    "kv_cache": "q8_0/q8_0",
+    "batch": 256,
+    "ubatch": 128,
+    "jinja": true,
+    "reasoning_budget": 768,
+    "reasoning_preserve": false,
+    "mmap": false,
+    "gpu_offload": "-ngl auto --fit-target 300 over both GPUs, the rest in RAM",
+    "speculative": "DFlash2 drafter Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
+   },
+   "server_args": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "--load-mode",
+    "none"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "--fit-target",
+     "1400",
+     "-md",
+     "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "5"
+    ]
+   }
+  },
+  {
+   "id": "qwen3.8-27b-q4ks",
+   "label": "Qwen3.8-27B (UD-Q4_K_S) control, 3090 + DFlash2",
+   "family": "Qwen",
+   "base_model": "Qwen3.8-27B",
+   "quant": "Unsloth UD-Q4_K_S",
+   "size_gb": 14.3,
+   "model": "qwen3.8-27b-q4ks",
+   "where": "Windows PC: RTX 3090",
+   "runtime": "llama.cpp llama-b12360-bin-win-cuda-12.4-x64",
+   "weights_file": "Qwen3.8-27B-UD-Q4_K_S.gguf",
+   "server_args": [
+    "-c",
+    "16384",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--jinja",
+    "--reasoning-budget",
+    "768",
+    "--no-reasoning-preserve",
+    "-ngl",
+    "99"
+   ],
+   "speculative_decoding": {
+    "used": true,
+    "args": [
+     "-md",
+     "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+     "-ngld",
+     "99",
+     "--spec-type",
+     "draft-dflash",
+     "--spec-draft-n-max",
+     "5"
+    ]
+   }
+  }
+ ],
+ "baselines": [
+  {
+   "id": "baseline-idle",
+   "label": "Idle (floor)",
+   "agent": "idle"
+  },
+  {
+   "id": "baseline-heuristic",
+   "label": "Simple operator",
+   "agent": "heuristic"
+  },
+  {
+   "id": "baseline-strong",
+   "label": "Strong reference",
+   "agent": "strong"
+  }
+ ]
+}

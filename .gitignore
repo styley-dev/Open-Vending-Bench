@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+checkpoint.pkl
+transcript.md
+runs/*.log
+runs/claude_endpoint.jsonl

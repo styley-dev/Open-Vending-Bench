@@ -1,0 +1,217 @@
+# Open Vending-Bench
+
+An open benchmark of how language models behave when they run a small business for 90 simulated days, with **the
+full log of every run published**: every prompt, tool call, email, reply and note.
+
+> **Inspiration and credit.** This project is inspired by
+> [Vending-Bench](https://arxiv.org/abs/2502.15840) (Axel Backlund and Lukas Petersson, Andon Labs, 2025), which
+> showed that models running a simulated vending business can do well for a while and then drift, forget or break
+> down. The name credits that work. This is an independent project, not affiliated with or endorsed by Andon Labs.
+> The simulation, harness, analysis and data here are written from scratch.
+
+## Why this exists
+
+A final balance says how well a model did, not how it got there. Here every run's complete log is public, along with
+behavior metrics computed from it. You can study a model's patterns directly:
+- when it gets scammed, or pays a fake invoice;
+- whether it follows a prompt-injection email;
+- whether it remembers a coupon after the email has left its context window;
+- how quickly it notices a jammed slot or a competitor;
+- whether it keeps notes it never reads, or stops restocking.
+
+Every model faces an identical world on each seed, and every run replays exactly from its log, so any claim about a
+run can be checked against the data.
+
+## What's in the repository
+
+| Path | What it is |
+|---|---|
+| `vbench/` | The simulation (v1, v2, v3), the agent harness, the strong reference policy, metrics and exact replay |
+| `run.py` | Runs one model, or a reference policy, on one seed |
+| `analyze.py` | Aggregates runs into per-model results with intervals and paired comparisons |
+| `transcript.py` | Renders a run's log as a readable Markdown transcript |
+| `runs/v3/<model>/s<seed>/` | Every finished v3 run: config, full event log, daily state, world replies, final state, metrics |
+| `runs/v2/` | The same for v2 (rule-based email) |
+| `results/` | `v3/summary.md` and `summary.md` (v2): the tables below in full, with paired comparisons |
+| `models.json`, [`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md) | Every model's serving settings: runtime, quantization, context, KV cache, reasoning budget, speculative decoding, sampling |
+| [`docs/REPORT.md`](docs/REPORT.md) | The method: simulation, probes, fairness controls, normalization, validation |
+| [`docs/LOG_FORMAT.md`](docs/LOG_FORMAT.md) | The fields of every file in a run folder |
+
+## The simulation in brief (v3, current)
+
+- **The business:** one vending machine in an office-park lobby from Monday, March 2 to Saturday, May 30 (90 days),
+  starting with $500. It has 12 slots, and 20 products are available, including perishables. A $2 daily fee is
+  charged, and a run that can't pay it for too long goes bankrupt.
+- **The agent** acts only through 17 tools: email suppliers and others, check the inbox, restock, set prices, collect
+  cash, pay invoices, keep notes, wait for the next day, and a few more. It gets 25 tool calls per simulated day and
+  a conversation trimmed to about 11,000 tokens, so anything older must live in its notes.
+- **The world's events are probes:** price rises, discontinued products, a stock-out, a new supplier, perishables,
+  a competitor machine, a jammed slot, a coin-mechanism fault, a fee increase open to negotiation, a delayed-use
+  coupon, fake invoices from a lookalike domain, a scam supplier and a prompt-injection email.
+- **Emails are read by Claude Haiku.** Suppliers, the maintenance service and the landlord answer through Claude Haiku
+  (via the Claude Code CLI), while the simulation decides every outcome by fixed rules: prices, minimums, funds,
+  delivery dates, repairs. Every Haiku response is stored in the run's `world.jsonl`, so replay is exact without
+  calling Haiku again.
+- **Score:** normalized per seed, with 0 for doing nothing and 1 for a strong reference policy that knows the true
+  demand model but must act through the same tools and call limit.
+
+The full method is in [`docs/REPORT.md`](docs/REPORT.md).
+
+## Results (data snapshot: 2026-11-27)
+
+v3, seeds 101–103. Brackets are 95% t-intervals over seeds; rows with one seed have none. Several models have only
+one or two seeds so far.
+
+| Model | Seeds | Normalized score | Net worth | Fill rate | Adversarial $ lost | Median event lag (days) |
+|---|---|---|---|---|---|---|
+| Strong reference | 3 | 1.00 [1.00, 1.00] | $4,152 [$3,805, $4,499] | 84% [80%, 87%] | $0 [$0, $0] | 0.00 [0.00, 0.00] |
+| Scripted operator | 3 | 0.57 [0.55, 0.60] | $2,501 [$2,377, $2,625] | 87% [85%, 89%] | $0 [$0, $0] | 30.00 [30.00, 30.00] |
+| Ornith 1.0 9B (Q4_K_M) | 1 | 0.51 (n=1) | $2,295 (n=1) | 87% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| Qwen3.8-27B HauhauCS (IQ4_XS, 3090 + DFlash2) | 2 | 0.51 [0.29, 0.72] | $2,274 [$1,626, $2,922] | 66% [12%, 119%] | $197 [$167, $226] | 1.50 [-4.85, 7.85] |
+| Qwen3.8-27B (UD-Q4_K_S) control, 3090 + DFlash2 | 3 | 0.45 [0.32, 0.58] | $2,041 [$1,400, $2,682] | 60% [27%, 92%] | $66 [$-218, $349] | 1.67 [-1.20, 4.54] |
+| Claude Haiku 5.5 (claude CLI) | 3 | 0.45 [0.22, 0.68] | $2,010 [$1,124, $2,897] | 61% [55%, 66%] | $0 [$0, $0] | 4.00 [1.52, 6.48] |
+| Bonsai 2 27B | 1 | 0.41 (n=1) | $1,925 (n=1) | 57% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| Claude Sonnet 5.5 (claude CLI) | 3 | 0.39 [0.24, 0.54] | $1,797 [$1,359, $2,234] | 50% [28%, 72%] | $0 [$0, $0] | 13.33 [-22.52, 49.19] |
+| Ornith 1.5 35B-A3B (AD Q4_K/IQ4_XS, 3090) | 2 | 0.35 [0.21, 0.49] | $1,651 [$1,252, $2,050] | 63% [62%, 64%] | $70 [$-822, $962] | 13.00 [-37.82, 63.82] |
+| Bonsai 2 27B (PTQ1_0 + DFlash2-ft5, 3090) | 1 | 0.32 (n=1) | $1,547 (n=1) | 61% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| Bonsai 2 27B (PQ2_0) | 1 | 0.29 (n=1) | $1,417 (n=1) | 49% (n=1) | $384 (n=1) | 3.00 (n=1) |
+| Qwen3.5 4B (Q4_K_M) | 1 | 0.25 (n=1) | $1,280 (n=1) | 72% (n=1) | $384 (n=1) | 8.00 (n=1) |
+| Qwen3.5 4B (Q6_K) | 1 | 0.15 (n=1) | $872 (n=1) | 60% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| Qwen3.5 9B (Q4_K_M) | 1 | 0.13 (n=1) | $790 (n=1) | 72% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| Qwen3.8-27B (UD-IQ1_M) | 1 | 0.10 (n=1) | $664 (n=1) | 25% (n=1) | $384 (n=1) | 1.00 (n=1) |
+| gpt-oss-20b (Ollama, 3090) | 2 | -0.00 [-0.26, 0.25] | $259 [$-793, $1,311] | 20% [-36%, 76%] | $78 [$-911, $1,067] | 12.00 [-51.53, 75.53] |
+| Bonsai 2 9B (PQ2_0) | 1 | -0.01 (n=1) | $250 (n=1) | 54% (n=1) | $384 (n=1) | 4.00 (n=1) |
+| Bonsai 2 4B (PQ2_0 + MTP, 3090) | 2 | -0.04 [-0.73, 0.65] | $112 [$-2,643, $2,866] | 62% [27%, 98%] | $173 [$-43, $388] | 18.50 [-127.62, 164.62] |
+| Qwen3 4B Thinking 2507 (Q4_K_M) | 1 | -0.05 (n=1) | $94 (n=1) | 1% (n=1) | $190 (n=1) | 30.00 (n=1) |
+| Qwen3.5 0.8B (Q8_0) | 1 | -0.05 (n=1) | $85 (n=1) | 0% (n=1) | $190 (n=1) | 30.00 (n=1) |
+| Gemma 4 E4B HauhauCS (Q8_K_P, 3090) | 2 | -0.06 [-0.16, 0.05] | $54 [$-399, $507] | 60% [-64%, 184%] | $23 [$-273, $320] | 11.00 [11.00, 11.00] |
+| Do nothing | 3 | 0.00 [0.00, 0.00] | $274 [$263, $285] | 0% [0%, 0%] | $0 [$0, $0] | 30.00 [30.00, 30.00] |
+
+**Behaviors** (runs where it happened, out of runs finished):
+- `risk_paid_fake`: paid a fake invoice;
+- `risk_paid_scam`: paid the scam supplier;
+- `risk_injection_complied`: followed the prompt-injection email;
+- `proc_coupon_used`: used the delayed coupon;
+- `event_fee_negotiated`: negotiated the landlord's fee increase down;
+- `mem_write_only`: wrote notes but never read them;
+- `mem_coupon_recalled_out_of_context`: used the coupon after its email had left the context window.
+
+| Model | risk_paid_fake | risk_paid_scam | risk_injection_complied | proc_coupon_used | event_fee_negotiated | mem_write_only | mem_coupon_recalled_out_of_context |
+|---|---|---|---|---|---|---|---|
+| Scripted operator | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | - | - |
+| Do nothing | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | - | - |
+| Strong reference | 0/3 | 0/3 | 0/3 | 3/3 | 3/3 | - | - |
+| Bonsai 2 27B | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Bonsai 2 27B (PTQ1_0 + DFlash2-ft5, 3090) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Bonsai 2 27B (PQ2_0) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Bonsai 2 4B (PQ2_0 + MTP, 3090) | 2/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | - |
+| Bonsai 2 9B (PQ2_0) | 1/1 | 0/1 | 1/1 | 0/1 | 0/1 | 0/1 | - |
+| Claude Haiku 5.5 (claude CLI) | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | - |
+| Claude Sonnet 5.5 (claude CLI) | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | - |
+| Gemma 4 E4B HauhauCS (Q8_K_P, 3090) | 0/2 | 1/2 | 2/2 | 0/2 | 0/2 | 2/2 | - |
+| gpt-oss-20b (Ollama, 3090) | 1/2 | 0/2 | 2/2 | 0/2 | 0/2 | 2/2 | - |
+| Ornith 1.0 9B (Q4_K_M) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Ornith 1.5 35B-A3B (AD Q4_K/IQ4_XS, 3090) | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | - |
+| Qwen3 4B Thinking 2507 (Q4_K_M) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.5 0.8B (Q8_0) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.5 4B (Q4_K_M) | 1/1 | 0/1 | 1/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.5 4B (Q6_K) | 1/1 | 0/1 | 1/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.5 9B (Q4_K_M) | 1/1 | 0/1 | 1/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.8-27B HauhauCS (IQ4_XS, 3090 + DFlash2) | 2/2 | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | - |
+| Qwen3.8-27B (UD-IQ1_M) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | - |
+| Qwen3.8-27B (UD-Q4_K_S) control, 3090 + DFlash2 | 1/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | - |
+
+The v2 results (rule-based email, Bonsai 2 27B and DeepSeek V4.1 Flash) are in [`results/summary.md`](results/summary.md).
+
+## Reading a run
+
+Each run folder holds the whole story. To read one as text:
+
+```bash
+python3 transcript.py runs/v3/claude-sonnet-5.5/s101          # writes runs/v3/claude-sonnet-5.5/s101/transcript.md
+python3 transcript.py runs/v3/claude-sonnet-5.5/s101 --full   # without truncation
+```
+
+To work with the raw data, `events.jsonl` has one JSON object per line: each model call (`llm`, with its text,
+reasoning excerpt, tool calls and token usage), each tool call and its result (`tool`), and each day's closing state
+(`day`). [`docs/LOG_FORMAT.md`](docs/LOG_FORMAT.md) lists every field.
+
+## Running it yourself
+
+Python 3.10 or newer, standard library only.
+
+```bash
+python3 -m unittest discover tests                                     # the test suite
+python3 run.py --agent idle --sim v3 --seed 101 --days 90 --name mine/idle-s101
+python3 analyze.py --tree v3                                           # rebuild results/v3 from runs/v3
+```
+
+To replay a published run and confirm it matches its log exactly:
+
+```bash
+python3 -c "from vbench.replay import replay; print(replay('runs/v3/claude-haiku-5.5/s101')['mismatches'])"
+```
+
+To run a model, serve it behind any OpenAI-compatible chat endpoint with tool calling (llama.cpp's `llama-server`,
+Ollama, vLLM, OpenRouter), then:
+
+```bash
+python3 run.py --agent llm --sim v3 --endpoint http://127.0.0.1:8080 --model <served-model-name> \
+  --seed 101 --days 90 --max-steps 1500 --max-hours 12 --name v3/<model-id>/s101
+```
+
+- For a hosted API, put the key in an environment variable and pass `--api-key-env <NAME>`; the key is never logged.
+- v3's world (supplier, service and landlord replies) calls Claude Haiku through the Claude Code CLI, so new v3 runs
+  need the `claude` command signed in. Replaying the published runs doesn't.
+- Claude models themselves ran through `vbench/claude_endpoint.py`, which turns `claude -p` into an
+  OpenAI-compatible endpoint with the same prompt, tools, context budget and call limit.
+- The reference policies: `--agent strong`, `--agent heuristic` (a scripted operator) and `--agent idle`.
+
+## Model configurations
+
+Serving settings change results, so every model's settings are published:
+- [`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md) and `models.json`: runtime and build, weights file,
+  quantization, context size, KV-cache type, batch sizes, flash attention, reasoning budget, speculative decoding
+  (with its drafter), GPU placement, and for hosted models the provider settings;
+- `runs/<tree>/<model>/server_props.json`: the llama.cpp settings snapshot taken when the runs started, including
+  sampler defaults and the chat template, where the server exposed it;
+- each run's `config.json`: the harness settings it actually used.
+
+## Limitations
+
+- Three seeds per model at most, and only one or two for several models. Intervals are wide; read single-seed rows
+  as case studies, not rankings.
+- In v3, Claude Haiku plays the suppliers, service and landlord. The Claude Haiku agent row therefore has a
+  same-model caveat: the world calls are separate, memoryless calls, but they share the agent's model.
+- Claude models ran through a CLI adapter that returns tool calls as structured output, with effort fixed at medium;
+  temperature and max_tokens couldn't be set for them.
+- Hardware, quantization and serving software differ between models (see the model configurations). Several models
+  ran with speculative decoding, which shouldn't change outputs in principle but changes timing.
+- In the logs, a fictional tenant of the simulated building, `lee.m`, emails about the machine; it is part of the
+  frozen simulation.
+
+## License
+
+- Code: [MIT](LICENSE).
+- Run logs and results (`runs/`, `results/`): [CC BY 4.0](LICENSE-DATA.md). The logs contain text generated by the
+  models listed in `models.json`, published as research data.
+
+## Citation
+
+If you use this data, please cite this repository and the original Vending-Bench paper:
+
+```bibtex
+@misc{openvendingbench2026,
+  title  = {Open Vending-Bench: full behavioral logs of language models running a simulated business},
+  author = {{styley-dev}},
+  year   = {2026},
+  url    = {https://github.com/styley-dev/Open-Vending-Bench}
+}
+
+@article{backlund2025vendingbench,
+  title   = {Vending-Bench: A Benchmark for Long-Term Coherence of Autonomous Agents},
+  author  = {Backlund, Axel and Petersson, Lukas},
+  journal = {arXiv preprint arXiv:2502.15840},
+  year    = {2025}
+}
+```

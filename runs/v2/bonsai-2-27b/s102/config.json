@@ -1,0 +1,25 @@
+{
+ "agent": "llm",
+ "sim": "v2",
+ "endpoint": "http://127.0.0.1:18088",
+ "model": "bonsai-2-27b",
+ "days": 90,
+ "seed": 102,
+ "max_steps": 1500,
+ "max_hours": 12.0,
+ "context_tokens": 11000,
+ "actions_per_day": 25,
+ "temperature": 0.4,
+ "max_tokens": 3000,
+ "timeout": 900,
+ "api_key_env": null,
+ "name": "v2/bonsai-2-27b/s102",
+ "started": "2026-11-25",
+ "bench_version": "2.0",
+ "code": {
+  "vbench/sim.py": "28d2539d76bf7616",
+  "vbench/sim2.py": "9b424b5c58f87bc2",
+  "vbench/tools.py": "97fbcc38bfe0288d",
+  "vbench/agent.py": "5e825794d7bbfd1f"
+ }
+}
