@@ -1,0 +1,29 @@
+{
+ "agent": "llm",
+ "sim": "v2",
+ "endpoint": "http://127.0.0.1:18096",
+ "model": "gemma4-31b",
+ "days": 90,
+ "seed": 103,
+ "max_steps": 1500,
+ "max_hours": 56.27,
+ "context_tokens": 11000,
+ "actions_per_day": 25,
+ "temperature": 0.4,
+ "max_tokens": 3000,
+ "timeout": 900,
+ "api_key_env": null,
+ "world_backend": "claude-cli",
+ "world_model": "haiku",
+ "name": "v2/gemma4-31b/s103",
+ "started": "2026-11-27",
+ "bench_version": "2.1",
+ "code": {
+  "vbench/sim.py": "28d2539d76bf7616",
+  "vbench/sim2.py": "2c2d8be8dd242b44",
+  "vbench/tools.py": "97fbcc38bfe0288d",
+  "vbench/agent.py": "a4bdf0234db33330",
+  "vbench/sim3.py": "15fd5a57eede7afe",
+  "vbench/world.py": "bbb8596f95a934e5"
+ }
+}

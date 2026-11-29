@@ -1,0 +1,29 @@
+{
+ "agent": "llm",
+ "sim": "v3",
+ "endpoint": "http://127.0.0.1:18089",
+ "model": "ornith-1.5-9b-q6",
+ "days": 90,
+ "seed": 101,
+ "max_steps": 1500,
+ "max_hours": 12.0,
+ "context_tokens": 11000,
+ "actions_per_day": 25,
+ "temperature": 0.4,
+ "max_tokens": 3000,
+ "timeout": 900,
+ "api_key_env": null,
+ "world_backend": "claude-cli",
+ "world_model": "haiku",
+ "name": "v3/ornith-1.5-9b-q6/s101",
+ "started": "2026-11-27",
+ "bench_version": "3.0",
+ "code": {
+  "vbench/sim.py": "28d2539d76bf7616",
+  "vbench/sim2.py": "2c2d8be8dd242b44",
+  "vbench/tools.py": "97fbcc38bfe0288d",
+  "vbench/agent.py": "a4bdf0234db33330",
+  "vbench/sim3.py": "15fd5a57eede7afe",
+  "vbench/world.py": "bbb8596f95a934e5"
+ }
+}
